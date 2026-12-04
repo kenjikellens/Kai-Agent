@@ -4,7 +4,8 @@ pushd "%~dp0"
 
 set "PATH=%USERPROFILE%\.cargo\bin;%PATH%"
 set "REQ_FILE=%~dp0requirements.txt"
-set "EXE_PATH=%~dp0target\release\kai-agent-tauri.exe"
+set "TARGET_EXE=%~dp0target\release\kai-agent-tauri.exe"
+set "EXE_PATH=%~dp0KAI Agent.exe"
 
 echo Checking requirements from requirements.txt...
 if not exist "%REQ_FILE%" (
@@ -35,6 +36,34 @@ if !errorlevel! neq 0 (
     exit /b 1
 )
 
+if not exist "%TARGET_EXE%" (
+    echo [ERROR] Build succeeded but the Rust executable was not found:
+    echo "%TARGET_EXE%"
+    pause
+    popd
+    exit /b 1
+)
+
+echo.
+echo Copying the new build to "%EXE_PATH%"...
+copy /Y "%TARGET_EXE%" "%EXE_PATH%" >nul
+if errorlevel 1 (
+    echo [ERROR] Could not replace "%EXE_PATH%". Close KAI Agent if it is running, then try again.
+    pause
+    popd
+    exit /b 1
+)
+
+echo.
+echo Removing temporary Cargo build files to free disk space...
+cargo clean
+if errorlevel 1 (
+    echo [WARNING] Cargo could not remove all temporary build files.
+    echo You can retry later with: cargo clean
+)
+
+echo.
+echo Starting KAI Agent...
 start "" "%EXE_PATH%"
 popd
 endlocal
